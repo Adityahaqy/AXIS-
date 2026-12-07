@@ -1,0 +1,44 @@
+# AXIS
+### Autonomous eXploration and Inspection System
+
+AXIS merupakan robot otonom berbasis Raspberry Pi yang dikembangkan untuk mendeteksi dan melokalisasi penyakit daun tanaman tomat menggunakan YOLOv11n.
+
+## Fitur Sistem
+- Navigasi otomatis menggunakan line follower.
+- Deteksi penyakit daun tomat menggunakan YOLOv11n.
+- Pembacaan jarak menggunakan rotary encoder.
+- Pencatatan hasil deteksi dan lokasi tanaman.
+- Komunikasi data menggunakan MQTT.
+- Monitoring hasil misi melalui Web Dashboard.
+
+## Klasifikasi Penyakit
+1. Early Blight
+2. Tomato Healthy
+3. Tomato Yellow Leaf Curl Virus (TYLCV)
+
+## Struktur Program
+- `axis_main.py` : Program utama.
+- `config.py` : Konfigurasi sistem.
+- `detector.py` : Modul deteksi objek.
+- `encoder.py` : Modul pembacaan encoder.
+- `line_follower.py` : Modul navigasi robot.
+- `mqtt_client.py` : Modul komunikasi MQTT.
+
+## Perangkat Keras
+- Raspberry Pi 4 Model B (4 GB RAM)
+- Webcam
+- Sensor inframerah TCRT5000
+- Motor DC dan driver L298N
+- Rotary encoder
+
+## Instalasi
+Instal library yang diperlukan menggunakan:
+
+`pip install -r requirements.txt`
+
+## Menjalankan Program
+
+`python3 axis_main.py`
+
+## Dokumentasi
+Repository ini berisi source code implementasi sistem AXIS untuk keperluan dokumentasi dan penelitian tugas akhir.

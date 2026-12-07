@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant Disease Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+
+  <header class="topbar">
+  <img class="topbar-icon" src="assets/axis-mascot.png" alt="AXIS Intelligent Assistant">
+  <div>
+    <h1 class="topbar-title">Plant Disease Monitor</h1>
+    <p class="topbar-sub">Sistem deteksi dan pemantauan penyakit tanaman tomat melalui MQTT</p>
+  </div>
+  <div class="topbar-right">
+    <div class="live-pill" id="live-pill"><div class="live-dot" id="live-dot"></div><span id="live-text">Menunggu koneksi</span></div>
+    <span class="ts-label" id="last-ts">—</span>
+  </div>
+</header>
+<div class="page">
+
+
+  <div class="robot-banner" id="robot-banner"><span class="rb-dot"></span><span id="robot-banner-text">Menghubungkan ke broker MQTT…</span></div>
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <section class="robot-control card" aria-labelledby="robot-control-title">
+    <div class="robot-control-head">
+      <div>
+        <h2 id="robot-control-title">🎮 Kontrol Robot AXIS</h2>
+        <p class="robot-control-caption">Tekan tombol START untuk memulai inspeksi</p>
+      </div>
+      <span class="control-connection" id="control-connection">Broker: menghubungkan…</span>
+    </div>
+    <div class="robot-control-actions">
+      <button type="button" class="robot-command-btn start" id="robot-start" disabled>▶ START ROBOT</button>
+      <button type="button" class="robot-command-btn stop" id="robot-stop" disabled>■ STOP ROBOT</button>
+    </div>
+    <p class="robot-control-note" id="robot-control-note">Tombol tersedia setelah dashboard terhubung ke broker MQTT.</p>
+  </section>
+
+  <section class="metrics" aria-label="Ringkasan deteksi">
+    <button type="button" class="mcard" data-detail="dist" aria-label="Detail jarak tanaman">
+      <span class="mcard-label"><span class="mcard-icon">📏</span>Jarak tanaman</span>
+      <span class="mcard-value" id="m-dist">—<span class="mcard-unit"> cm</span></span>
+      <span class="mcard-hint">Detail</span>
+    </button>
+    <button type="button" class="mcard" data-detail="disease" aria-label="Detail penyakit">
+      <span class="mcard-bar" id="m-acc"></span>
+      <span class="mcard-label"><span class="mcard-icon">🦠</span>Penyakit</span>
+      <span class="mcard-value is-text" id="m-disease">—</span>
+      <span class="mcard-hint">Detail</span>
+    </button>
+    <button type="button" class="mcard" data-detail="conf" aria-label="Detail confidence">
+      <span class="mcard-label"><span class="mcard-icon">🎯</span>Confidence</span>
+      <span class="mcard-value" id="m-conf">—<span class="mcard-unit">%</span></span>
+      <span class="mcard-hint">Detail</span>
+    </button>
+    <button type="button" class="mcard" data-detail="total" aria-label="Detail total deteksi">
+      <span class="mcard-label"><span class="mcard-icon">🔍</span>Total deteksi</span>
+      <span class="mcard-value" id="m-total">0</span>
+      <span class="mcard-hint">Detail</span>
+    </button>
+  </section>
+
+  <div class="layout">
+
+    <section>
+      <h2 class="section-title">🛤️ Visualisasi lintasan</h2>
+      <div class="track-card">
+        <div class="track-toolbar">
+          <button type="button" id="btn-play">▶️ Play</button>
+          <button type="button" id="btn-reset">🔄 Reset</button>
+          <label for="speed-slider">Kecepatan:</label>
+          <input type="range" min="0.5" max="5" step="0.5" value="2" id="speed-slider">
+          <span class="speed-val" id="speed-val">2x</span>\n          <button type="button" id="track-size-toggle" class="track-size-toggle" aria-expanded="false" aria-label="Maksimalkan visualisasi lintasan">⛶ Maksimalkan</button>
+          <div class="detect-toggle">
+            <input type="checkbox" id="show-detect" checked>
+            <label for="show-detect">Deteksi</label>
+          </div>
+          <div class="track-pos">Posisi: <span id="robot-pos">0 cm</span></div>
+          <div class="track-pos" id="track-phase-wrap">Fase: <span id="track-phase">Siap berangkat</span></div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="track"></canvas>
+        </div>
+        <div class="legend-bar">
+          <div class="legend-item"><div class="legend-dot d-blight"></div>Early Blight</div>
+          <div class="legend-item"><div class="legend-dot d-mite"></div>Tomato Healthy</div>
+          <div class="legend-item"><div class="legend-dot d-virus"></div>Yellow Leaf Curl Virus</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="aside">
+      <div class="card">
+        <div class="card-head">
+          <span>📊</span>
+          <h2 class="card-head-title">Confidence meter</h2>
+        </div>
+        <div class="conf-name" id="conf-name">Menunggu data...</div>
+        <div class="conf-track"><div class="conf-fill" id="conf-bar" style="width:0%;background:var(--accent)"></div></div>
+        <div class="conf-row">
+          <span>0%</span>
+          <span id="conf-pct">0%</span>
+          <span>100%</span>
+        </div>
+        <div class="mini-stats">
+          <div class="mini-stat">
+            <div class="mini-stat-label">Tertinggi</div>
+            <div class="mini-stat-val" id="stat-max">—%</div>
+          </div>
+          <div class="mini-stat">
+            <div class="mini-stat-label">Rata-rata</div>
+            <div class="mini-stat-val" id="stat-avg">—%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>📋</span>
+          <h2 class="card-head-title">Log deteksi terbaru</h2>
+        </div>
+        <div class="log-wrap" id="log-list">
+          <div class="empty-note">Belum ada data masuk.</div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <section class="history-section">
+    <div class="history-heading">
+      <div>
+        <h2 class="section-title">🗂️ History Deteksi</h2>
+        <p class="history-caption">Riwayat deteksi tersimpan permanen pada database SQLite</p>
+      </div>
+      <div class="history-actions">
+        <span id="history-count" class="history-count">Memuat data…</span>
+        <button type="button" id="history-refresh" class="history-refresh">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="history-card">
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead><tr><th>No.</th><th>Tanggal &amp; waktu</th><th>Penyakit</th><th>Confidence</th><th>Lokasi</th></tr></thead>
+          <tbody id="history-body"><tr><td colspan="5" class="history-empty">Memuat riwayat deteksi…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="detail-overlay" id="detail-overlay" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+  <div class="detail-modal">
+    <div class="detail-head">
+      <div class="detail-head-icon" id="detail-icon">📏</div>
+      <div>
+        <div class="detail-head-title" id="detail-title">Detail</div>
+        <div class="detail-head-sub" id="detail-sub">—</div>
+      </div>
+      <button type="button" class="detail-close" id="detail-close" aria-label="Tutup">✕</button>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+  </div>
+</div>
+
+</body>
+</html>
